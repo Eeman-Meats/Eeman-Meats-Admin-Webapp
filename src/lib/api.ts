@@ -1,4 +1,5 @@
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'https://api.hextorq.tech/eeman-meats/api/v1';
+export const API_ORIGIN = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
 
 export type AdminUser = { id: string; name: string; phone: string; role: string };
 export type Session = { token: string; expiresAt: string; user: AdminUser };
@@ -33,4 +34,11 @@ export async function login(phone: string, password: string): Promise<Session> {
 export function logout() {
   window.localStorage.removeItem('eeman_admin_token');
   window.localStorage.removeItem('eeman_admin_user');
+}
+
+export type HealthStatus = { ok: boolean };
+export async function health(): Promise<HealthStatus> {
+  const response = await fetch(`${API_ORIGIN}/health`, { cache: 'no-store' });
+  if (!response.ok) throw new ApiError('Health check failed', response.status);
+  return response.json() as Promise<HealthStatus>;
 }
