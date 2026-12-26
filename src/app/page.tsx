@@ -20,7 +20,11 @@ export default function Home() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const status = useQuery({ queryKey: ['health'], queryFn: health, enabled: ready, refetchInterval: 30000 });
-  useEffect(() => { if (!window.localStorage.getItem('eeman_admin_token')) router.replace('/login'); else setReady(true); }, [router]);
+  useEffect(() => {
+    if (!window.localStorage.getItem('eeman_admin_token')) { router.replace('/login'); return; }
+    const timer = window.setTimeout(() => setReady(true), 0);
+    return () => window.clearTimeout(timer);
+  }, [router]);
   if (!ready) return <main className="flex min-h-screen items-center justify-center text-sm text-slate-500">Loading admin session…</main>;
   return (
     <AdminShell><main>
