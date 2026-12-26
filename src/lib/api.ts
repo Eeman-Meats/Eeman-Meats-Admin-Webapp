@@ -68,6 +68,17 @@ export function getStoredUser(): AdminUser | null {
 }
 
 export type HealthStatus = { ok: boolean };
+export type DashboardData = {
+  range: { from: string; to: string };
+  summary: { todayOrders: number; tomorrowRegularOrders: number; todayOffalOrders: number; revenuePaise: number; pendingOrders: number; lowStockProducts: number };
+  salesTrend: { date: string; orders: number; revenuePaise: number }[];
+  statusCounts: Record<string, number>;
+  categoryTotals: { category: string; units: number; revenuePaise: number }[];
+  offalStock: { productId: string; name: string; allocated: number; sold: number; remaining: number }[];
+  lowStock: { productId: string; name: string; allocated: number; sold: number; remaining: number }[];
+  recentOrders: { id: string; kind: string; status: string; paymentMethod: string; totalPaise: number; deliveryDate: string; createdAt: string; itemCount: number }[];
+};
+export const dashboard = (from?: string, to?: string) => apiRequest<DashboardData>(`/admin/dashboard?${new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) })}`);
 export async function health(): Promise<HealthStatus> {
   const response = await fetch(`${API_ORIGIN}/health`, { cache: 'no-store' });
   if (!response.ok) throw new ApiError('Health check failed', response.status);
