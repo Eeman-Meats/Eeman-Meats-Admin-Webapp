@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AdminShell } from '@/components/admin-shell';
 import { Badge, Card, EmptyState, ErrorState } from '@/components/ui';
-import { health } from '@/lib/api';
+import { getStoredToken, health } from '@/lib/api';
 
 const stats = [
   { label: "Today's orders", value: '—', icon: ShoppingCart },
@@ -21,7 +21,7 @@ export default function Home() {
   const [ready, setReady] = useState(false);
   const status = useQuery({ queryKey: ['health'], queryFn: health, enabled: ready, refetchInterval: 30000 });
   useEffect(() => {
-    if (!window.localStorage.getItem('eeman_admin_token')) { router.replace('/login'); return; }
+    if (!getStoredToken()) { router.replace('/login'); return; }
     const timer = window.setTimeout(() => setReady(true), 0);
     return () => window.clearTimeout(timer);
   }, [router]);

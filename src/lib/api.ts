@@ -9,12 +9,13 @@ export class ApiError extends Error {
 }
 
 export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = typeof window === 'undefined' ? null : window.localStorage.getItem('eeman_admin_token');
+  const token = getStoredToken();
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.headers ?? {}) },
   });
   if (!response.ok) {
+    if (response.status === 401 && typeof window !== 'undefined') clearSession();
     const body = await response.json().catch(() => null) as { error?: { message?: string } } | null;
     throw new ApiError(body?.error?.message ?? 'Request failed', response.status);
   }
@@ -23,17 +24,47 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   return body.data;
 }
 
-export async function login(phone: string, password: string): Promise<Session> {
+export async function login(phone: string, password: string, rememberDevice = true): Promise<Session> {
   const session = await apiRequest<Session>('/auth/login', { method: 'POST', body: JSON.stringify({ phone, password }) });
   if (session.user.role !== 'ADMIN') throw new ApiError('Administrator access is required.', 403);
-  window.localStorage.setItem('eeman_admin_token', session.token);
-  window.localStorage.setItem('eeman_admin_user', JSON.stringify(session.user));
+  const storage = rememberDevice ? window.localStorage : window.sessionStorage;
+  clearSession();
+  storage.setItem('eeman_admin_token', session.token);
+  storage.setItem('eeman_admin_user', JSON.stringify(session.user));
+  storage.setItem('eeman_admin_expires_at', session.expiresAt);
   return session;
 }
 
-export function logout() {
-  window.localStorage.removeItem('eeman_admin_token');
-  window.localStorage.removeItem('eeman_admin_user');
+export function clearSession() {
+  if (typeof window === 'undefined') return;
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    storage.removeItem('eeman_admin_token'); storage.removeItem('eeman_admin_user'); storage.removeItem('eeman_admin_expires_at');
+  }
+}
+
+export async function logout() {
+  const token = getStoredToken();
+  try { if (token) await fetch(`${API_BASE_URL}/auth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } }); } finally { clearSession(); }
+}
+
+export function getStoredToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    const token = storage.getItem('eeman_admin_token');
+    const expiresAt = storage.getItem('eeman_admin_expires_at');
+    if (token && expiresAt && new Date(expiresAt).getTime() > Date.now()) return token;
+    if (token || expiresAt) { storage.removeItem('eeman_admin_token'); storage.removeItem('eeman_admin_user'); storage.removeItem('eeman_admin_expires_at'); }
+  }
+  return null;
+}
+
+export function getStoredUser(): AdminUser | null {
+  if (!getStoredToken()) return null;
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    const value = storage.getItem('eeman_admin_user');
+    if (value) try { return JSON.parse(value) as AdminUser; } catch { return null; }
+  }
+  return null;
 }
 
 export type HealthStatus = { ok: boolean };
