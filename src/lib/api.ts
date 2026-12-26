@@ -87,6 +87,19 @@ export async function adminProducts(params: { active: boolean; category?: string
 export const createProduct = (input: ProductInput) => apiRequest<AdminProduct>('/products', { method: 'POST', body: JSON.stringify(input) });
 export const updateProduct = (id: string, input: Partial<ProductInput>) => apiRequest<AdminProduct>(`/products/${id}`, { method: 'PATCH', body: JSON.stringify(input) });
 export const deactivateProduct = (id: string) => apiRequest<AdminProduct>(`/products/${id}`, { method: 'DELETE' });
+export function productImageUrl(url: string | null) { return url ? (url.startsWith('http') ? url : `${API_ORIGIN}${url}`) : null; }
+export function uploadProductImage(file: File, onProgress?: (progress: number) => void): Promise<{ url: string; size: number }> {
+  return new Promise((resolve, reject) => {
+    const token = getStoredToken();
+    const request = new XMLHttpRequest();
+    request.open('POST', `${API_BASE_URL}/uploads/images`);
+    if (token) request.setRequestHeader('Authorization', `Bearer ${token}`);
+    request.upload.onprogress = (event) => { if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100)); };
+    request.onerror = () => reject(new ApiError('Image upload failed'));
+    request.onload = () => { let body: { data?: { url: string; size: number }; error?: { message?: string } } = {}; try { body = JSON.parse(request.responseText); } catch { /* ignore malformed response */ } if (request.status >= 200 && request.status < 300 && body.data) resolve(body.data); else reject(new ApiError(body.error?.message ?? 'Image upload failed', request.status)); };
+    const data = new FormData(); data.append('image', file); request.send(data);
+  });
+}
 export const dashboard = (from?: string, to?: string) => apiRequest<DashboardData>(`/admin/dashboard?${new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) })}`);
 export async function health(): Promise<HealthStatus> {
   const response = await fetch(`${API_ORIGIN}/health`, { cache: 'no-store' });
