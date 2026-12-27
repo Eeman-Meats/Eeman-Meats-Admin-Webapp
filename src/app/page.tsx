@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUpRight,
   ClipboardList,
@@ -14,10 +14,11 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
+  Area,
   CartesianGrid,
   Cell,
+  ComposedChart,
   Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -37,9 +38,11 @@ import { dashboard, getStoredToken, health } from "@/lib/api";
 
 const money = (paise: number) =>
   `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
-const colors = ["#00cfe8", "#102a43", "#f59e0b", "#10b981"];
+const colors = ["#00a8c8", "#2563eb", "#8b5cf6", "#f59e0b", "#f97316", "#10b981", "#ef4444"];
+const labelStatus = (status: string) => status.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 export default function Home() {
+  const reducedMotion = useReducedMotion();
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const [from, setFrom] = useState("");
@@ -85,7 +88,7 @@ export default function Home() {
               icon: Package,
             },
             {
-              label: "Revenue",
+              label: "Order value",
               value: money(summary.revenuePaise),
               icon: TrendingUp,
             },
@@ -198,73 +201,75 @@ export default function Home() {
           </section>
           <section className="mt-6 grid gap-6 xl:grid-cols-[1.4fr_1fr]">
             <Card>
-              <h2 className="mb-5 text-lg font-black">Sales trend</h2>
+              <h2 className="text-lg font-black">Sales trend</h2>
+              <p className="mb-5 text-xs text-slate-500">Orders and order value by day · excludes cancelled orders</p>
               {data.data.salesTrend.length ? (
-                <div className="h-64">
+                <div className="h-72" aria-label="Daily orders and order value chart">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={data.data.salesTrend}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                      <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                      <YAxis tick={{ fontSize: 11 }} />
+                    <ComposedChart accessibilityLayer data={data.data.salesTrend} margin={{ top: 10, right: 5, left: 0, bottom: 0 }}>
+                      <defs><linearGradient id="orderValueGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#00a8c8" stopOpacity={0.28} /><stop offset="100%" stopColor="#00a8c8" stopOpacity={0.01} /></linearGradient></defs>
+                      <CartesianGrid vertical={false} strokeDasharray="3 5" stroke="#e2e8f0" />
+                      <XAxis dataKey="date" tick={{ fontSize: 10, fill: "#64748b" }} tickLine={false} axisLine={false} minTickGap={22} />
+                      <YAxis yAxisId="orders" allowDecimals={false} width={35} tick={{ fontSize: 10, fill: "#64748b" }} tickLine={false} axisLine={false} />
+                      <YAxis yAxisId="value" orientation="right" width={58} tickFormatter={(value) => `₹${(value / 100).toLocaleString("en-IN", { notation: "compact", maximumFractionDigits: 1 })}`} tick={{ fontSize: 10, fill: "#64748b" }} tickLine={false} axisLine={false} />
                       <Tooltip
-                        formatter={(value, name) =>
-                          name === "revenuePaise" ? money(Number(value)) : value
-                        }
+                        formatter={(value, name) => name === "Order value" ? money(Number(value)) : Number(value)}
+                        contentStyle={{ borderRadius: 14, border: "1px solid #e2e8f0", boxShadow: "0 12px 30px #0f172a18" }}
                       />
-                      <Line
-                        type="monotone"
-                        dataKey="orders"
-                        stroke="#00aeca"
-                        strokeWidth={3}
-                        dot={false}
-                      />
-                    </LineChart>
+                      <Area yAxisId="value" type="monotone" dataKey="revenuePaise" name="Order value" stroke="#00a8c8" fill="url(#orderValueGradient)" strokeWidth={3} isAnimationActive={!reducedMotion} animationDuration={700} />
+                      <Line yAxisId="orders" type="monotone" dataKey="orders" name="Orders" stroke="#6366f1" strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} isAnimationActive={!reducedMotion} animationDuration={700} />
+                    </ComposedChart>
                   </ResponsiveContainer>
                 </div>
               ) : (
                 <EmptyState title="No sales in this range" />
               )}
+              <div className="mt-3 flex flex-wrap gap-5 text-xs font-semibold text-slate-500"><span><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-cyan-500" />Order value (right axis)</span><span><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-indigo-500" />Orders (left axis)</span></div>
             </Card>
             <Card>
-              <h2 className="mb-5 text-lg font-black">Order status</h2>
-              <div className="h-64">
+              <h2 className="text-lg font-black">Order status</h2>
+              <p className="mb-3 text-xs text-slate-500">Order distribution in the selected period</p>
+              {Object.values(data.data.statusCounts).some((count) => count > 0) ? <><div className="h-56" aria-label="Order status distribution chart">
                 <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
+                  <PieChart accessibilityLayer>
                     <Pie
-                      data={Object.entries(data.data.statusCounts).map(
-                        ([name, value]) => ({ name, value }),
-                      )}
+                      data={Object.entries(data.data.statusCounts).map(([key, value], index) => ({ key, name: labelStatus(key), value, color: colors[index % colors.length] })).filter((item) => item.value > 0)}
                       dataKey="value"
                       nameKey="name"
-                      innerRadius={55}
-                      outerRadius={85}
-                      paddingAngle={4}
+                      innerRadius="60%"
+                      outerRadius="86%"
+                      paddingAngle={3}
+                      isAnimationActive={!reducedMotion}
+                      animationDuration={700}
                     >
-                      {Object.keys(data.data.statusCounts).map((key, i) => (
-                        <Cell key={key} fill={colors[i % colors.length]} />
-                      ))}
+                      {Object.entries(data.data.statusCounts).map(([key, value], i) => value > 0 ? <Cell key={key} fill={colors[i % colors.length]} stroke="white" strokeWidth={2} /> : null)}
                     </Pie>
                     <Tooltip />
                   </PieChart>
                 </ResponsiveContainer>
-              </div>
+              </div><ul className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">{Object.entries(data.data.statusCounts).map(([key, value], index) => value > 0 && <li key={key} className="flex items-center gap-2 text-slate-600"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: colors[index % colors.length] }} /><span>{labelStatus(key)}: <strong>{value}</strong></span></li>)}</ul></> : <EmptyState title="No orders in this range" />}
             </Card>
           </section>
           <section className="mt-6 grid gap-6 xl:grid-cols-[1fr_1fr]">
             <Card>
-              <h2 className="mb-5 text-lg font-black">Category sales</h2>
+              <h2 className="text-lg font-black">Category sales</h2>
+              <p className="mb-5 text-xs text-slate-500">Product value by category · excludes delivery fees and cancelled orders</p>
               {data.data.categoryTotals.length ? (
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data.data.categoryTotals}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                      <XAxis dataKey="category" tick={{ fontSize: 11 }} />
-                      <YAxis tick={{ fontSize: 11 }} />
+                    <BarChart accessibilityLayer data={[...data.data.categoryTotals].sort((a, b) => b.revenuePaise - a.revenuePaise)} layout="vertical" margin={{ left: 5, right: 12 }}>
+                      <CartesianGrid horizontal={false} strokeDasharray="3 5" stroke="#e2e8f0" />
+                      <XAxis type="number" tickFormatter={(value) => `₹${(value / 100).toLocaleString("en-IN", { notation: "compact", maximumFractionDigits: 1 })}`} tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
+                      <YAxis type="category" dataKey="category" width={78} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
                       <Tooltip formatter={(value) => money(Number(value))} />
                       <Bar
                         dataKey="revenuePaise"
-                        fill="#00cfe8"
-                        radius={[7, 7, 0, 0]}
+                        name="Product value"
+                        fill="#00a8c8"
+                        radius={[0, 7, 7, 0]}
+                        barSize={22}
+                        isAnimationActive={!reducedMotion}
+                        animationDuration={700}
                       />
                     </BarChart>
                   </ResponsiveContainer>
