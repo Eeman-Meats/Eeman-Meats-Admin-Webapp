@@ -114,7 +114,9 @@ function ProductForm({
       onSubmit={form.handleSubmit(async (values) => { if (product?.active && !values.active && !(await confirm({ title: 'Deactivate product?', message: `${product.name} will disappear from the mobile catalogue.`, confirmLabel: 'Deactivate', destructive: true }))) return; mutation.mutate(values); })}
       className="space-y-4"
     >
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2 lg:gap-8">
+      <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label="Product name"
           {...form.register("name")}
@@ -176,6 +178,8 @@ function ProductForm({
           className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 font-normal"
         />
       </label>
+      </div>
+      <div className="space-y-4">
       <ProductImageField value={productImage} onChange={setProductImage} />
       <Field
         label="Options in display order (comma separated)"
@@ -216,6 +220,8 @@ function ProductForm({
         />
         Active in mobile catalogue
       </label>
+      </div>
+      </div>
       {form.formState.errors.root && (
         <ErrorState
           message={
@@ -436,6 +442,7 @@ export default function ProductsPage() {
       {(creating || editing) && (
         <Dialog
           open
+          wide
           title={creating ? "Create product" : "Edit product"}
           onClose={() => {
             setCreating(false);

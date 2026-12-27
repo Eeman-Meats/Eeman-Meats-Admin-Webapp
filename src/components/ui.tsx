@@ -177,11 +177,13 @@ export function Dialog({
   title,
   children,
   onClose,
+  wide = false,
 }: {
   open: boolean;
   title: string;
   children: React.ReactNode;
   onClose: () => void;
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -243,7 +245,7 @@ export function Dialog({
       <div
         ref={ref}
         tabIndex={-1}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
+        className={`max-h-[90vh] w-full overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl sm:p-6 ${wide ? "max-w-6xl" : "max-w-lg"}`}
       >
         <div className="mb-5 flex items-center justify-between">
           <h2 id={titleId} className="text-xl font-black">
