@@ -173,7 +173,7 @@ export default function ReportsPage() {
         ) : !rows.length ? (
           <EmptyState title="No records for this range" />
         ) : (
-          <div className="mt-5 overflow-x-auto">
+          <div role="region" aria-label="Report table, scroll horizontally" tabIndex={0} className="mt-5 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr>

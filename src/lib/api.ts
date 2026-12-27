@@ -8,7 +8,7 @@ export class ApiError extends Error {
   constructor(message: string, readonly status?: number) { super(message); }
 }
 
-export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+async function apiResponse<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getStoredToken();
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
@@ -20,9 +20,9 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     throw new ApiError(body?.error?.message ?? 'Request failed', response.status);
   }
   if (response.status === 204) return undefined as T;
-  const body = await response.json() as { data: T };
-  return body.data;
+  return response.json() as Promise<T>;
 }
+export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> { return (await apiResponse<{ data: T }>(path, options))?.data; }
 
 export async function login(phone: string, password: string, rememberDevice = true): Promise<Session> {
   const session = await apiRequest<Session>('/auth/login', { method: 'POST', body: JSON.stringify({ phone, password }) });
@@ -96,7 +96,7 @@ export const offalAudit = (date: string) => apiRequest<OffalAudit[]>(`/offal/sto
 export type OrderStatus = 'PLACED' | 'CONFIRMED' | 'PACKING' | 'READY_FOR_DELIVERY' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CANCELLED';
 export type AdminOrder = { id: string; kind: 'REGULAR' | 'OFFAL'; status: OrderStatus; paymentMethod: 'CASH_ON_DELIVERY' | 'RAZORPAY'; paymentStatus: string; deliveryDate: string; subtotalPaise: number; deliveryPaise: number; totalPaise: number; createdAt: string; customer: { name: string; phone: string | null }; items: { productName: string; unitLabel: string; unitPricePaise: number; quantity: number; lineTotalPaise: number; note: string | null; customizationOption: string | null }[] };
 export type AdminOrderDetail = AdminOrder & { addressSnapshot: { label?: string; recipient?: string; phone?: string; line1?: string; line2?: string; city?: string; postalCode?: string; instructions?: string } | null; note: string | null; payment: { paymentStatus: string; razorpayOrderId?: string | null; paymentId?: string | null; refundId?: string | null } };
-export async function adminOrders(params: Record<string, string> = {}) { const query = new URLSearchParams({ limit: '100', ...params }); return apiRequest<{ data: AdminOrder[]; pagination: { total: number; limit: number; offset: number } }>(`/orders/admin?${query}`); }
+export async function adminOrders(params: Record<string, string> = {}) { const query = new URLSearchParams({ limit: '100', ...params }); return apiResponse<{ data: AdminOrder[]; pagination: { total: number; limit: number; offset: number } }>(`/orders/admin?${query}`); }
 export const adminOrder = (id: string) => apiRequest<AdminOrderDetail>(`/orders/admin/${id}`);
 export const updateAdminOrderStatus = (id: string, status: OrderStatus) => apiRequest<AdminOrder>(`/orders/admin/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
 export function productImageUrl(url: string | null) { return url ? (url.startsWith('http') ? url : `${API_ORIGIN}${url}`) : null; }

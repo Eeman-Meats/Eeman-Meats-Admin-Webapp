@@ -154,7 +154,7 @@ export default function OrdersPage() {
             />
           ) : (
             <>
-              <div className="overflow-x-auto">
+              <div role="region" aria-label="Orders table, scroll horizontally" tabIndex={0} className="overflow-x-auto">
                 <table className="w-full min-w-[920px] text-left text-sm">
                   <thead className="text-xs uppercase tracking-wider text-slate-400">
                     <tr>

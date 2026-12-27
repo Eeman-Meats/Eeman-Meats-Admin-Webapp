@@ -148,7 +148,7 @@ export default function OffalStockPage() {
             </Button>
           </div>
           {rows.length ? (
-            <div className="overflow-x-auto">
+            <div role="region" aria-label="Offal stock table, scroll horizontally" tabIndex={0} className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="text-xs uppercase tracking-wider text-slate-400">
                   <tr>
@@ -211,7 +211,7 @@ export default function OffalStockPage() {
           <CheckCircle2 size={18} className="text-cyan-600" />
           <h2 className="text-lg font-black">Stock activity</h2>
         </div>
-        {audit.data?.length ? (
+        {audit.isLoading ? <LoadingState label="Loading stock history…" /> : audit.isError ? <ErrorState message="Unable to load stock history." onRetry={() => audit.refetch()} /> : audit.data?.length ? (
           <div className="space-y-2">
             {audit.data.slice(0, 10).map((entry) => (
               <div

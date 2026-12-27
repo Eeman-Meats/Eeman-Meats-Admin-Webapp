@@ -326,7 +326,7 @@ export default function ProductsPage() {
               detail="Try another filter or create a product."
             />
           ) : (
-            <div className="overflow-x-auto">
+            <div role="region" aria-label="Products table, scroll horizontally" tabIndex={0} className="overflow-x-auto">
               <table className="w-full min-w-[940px] text-left text-sm">
                 <thead className="text-xs uppercase tracking-wider text-slate-400">
                   <tr>
