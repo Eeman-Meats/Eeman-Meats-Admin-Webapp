@@ -87,6 +87,12 @@ export async function adminProducts(params: { active: boolean; category?: string
 export const createProduct = (input: ProductInput) => apiRequest<AdminProduct>('/products', { method: 'POST', body: JSON.stringify(input) });
 export const updateProduct = (id: string, input: Partial<ProductInput>) => apiRequest<AdminProduct>(`/products/${id}`, { method: 'PATCH', body: JSON.stringify(input) });
 export const deactivateProduct = (id: string) => apiRequest<AdminProduct>(`/products/${id}`, { method: 'DELETE' });
+export type OffalStockRow = { productId: string; name: string; unitLabel: string; allocated: number | null; sold: number; remaining: number | null; status: 'AVAILABLE' | 'SOLD_OUT' | 'UNAVAILABLE'; lastUpdatedAt: string | null };
+export type OffalStockData = { saleDate: string; products: OffalStockRow[]; window: { open: boolean; start: string; end: string; nextOpen: string } };
+export type OffalAudit = { id: string; productId: string; saleDate: string; allocatedBefore: number; allocatedAfter: number; actor: { name: string; phone: string }; product: { name: string }; createdAt: string };
+export const offalStock = (date: string) => apiRequest<OffalStockData>(`/offal/stock?date=${encodeURIComponent(date)}`);
+export const updateOffalStock = (saleDate: string, items: { productId: string; allocated: number }[]) => apiRequest<OffalStockRow[]>('/offal/stock/bulk', { method: 'POST', body: JSON.stringify({ saleDate, items }) });
+export const offalAudit = (date: string) => apiRequest<OffalAudit[]>(`/offal/stock/audit?date=${encodeURIComponent(date)}`);
 export function productImageUrl(url: string | null) { return url ? (url.startsWith('http') ? url : `${API_ORIGIN}${url}`) : null; }
 export function uploadProductImage(file: File, onProgress?: (progress: number) => void): Promise<{ url: string; size: number }> {
   return new Promise((resolve, reject) => {
