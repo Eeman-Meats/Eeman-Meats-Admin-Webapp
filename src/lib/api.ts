@@ -78,7 +78,7 @@ export type DashboardData = {
   lowStock: { productId: string; name: string; allocated: number; sold: number; remaining: number }[];
   recentOrders: { id: string; kind: string; status: string; paymentMethod: string; totalPaise: number; deliveryDate: string; createdAt: string; itemCount: number }[];
 };
-export type AdminProduct = { id: string; name: string; description: string; category: 'CHICKEN' | 'MUTTON' | 'LAMB' | 'OFFAL'; breedSource: 'VELLADU' | 'SEMBARI_AADU' | null; unit: 'PIECE' | 'PACK'; unitLabel: string; pricePaise: number; imageUrl: string | null; customizationOptions: string[]; active: boolean };
+export type AdminProduct = { id: string; name: string; description: string; category: 'CHICKEN' | 'MUTTON' | 'LAMB' | 'OFFAL'; breedSource: 'VELLADU' | 'SEMBARI_AADU' | null; unit: 'PIECE' | 'PACK'; unitLabel: string; pricePaise: number; imageUrl: string | null; customizationOptions: string[]; customizationRequired: boolean; specialRequestEnabled: boolean; active: boolean };
 export type ProductInput = Omit<AdminProduct, 'id' | 'imageUrl'> & { imageUrl?: string | null };
 export async function adminProducts(params: { active: boolean; category?: string; search?: string } = { active: true }): Promise<AdminProduct[]> {
   const query = new URLSearchParams({ active: String(params.active), limit: '100', ...(params.category && params.category !== 'ALL' ? { category: params.category } : {}), ...(params.search ? { search: params.search } : {}) });
