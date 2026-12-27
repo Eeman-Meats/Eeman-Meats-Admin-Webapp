@@ -8,8 +8,9 @@ import { offalAudit, offalStock, updateOffalStock } from '@/lib/api';
 
 function todayIndia() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()); }
 export default function OffalStockPage() {
-  const client = useQueryClient(); const [date, setDate] = useState(todayIndia()); const [values, setValues] = useState<Record<string, string>>({}); const [toast, setToast] = useState(''); const [live, setLive] = useState(false);
-  const stock = useQuery({ queryKey: ['offal-stock', date], queryFn: () => offalStock(date), refetchInterval: 15_000 }); const audit = useQuery({ queryKey: ['offal-audit', date], queryFn: () => offalAudit(date) });
+  const client = useQueryClient(); const [date, setDate] = useState(''); const [values, setValues] = useState<Record<string, string>>({}); const [toast, setToast] = useState(''); const [live, setLive] = useState(false);
+  useEffect(() => { setDate(todayIndia()); }, []);
+  const stock = useQuery({ queryKey: ['offal-stock', date], queryFn: () => offalStock(date), enabled: Boolean(date), refetchInterval: 15_000 }); const audit = useQuery({ queryKey: ['offal-audit', date], queryFn: () => offalAudit(date), enabled: Boolean(date) });
   useEffect(() => { const socket = new WebSocket('wss://api.hextorq.tech/eeman-meats/api/v1/offal/live'); socket.onopen = () => setLive(true); socket.onclose = () => setLive(false); socket.onmessage = () => { void client.invalidateQueries({ queryKey: ['offal-stock', date] }); void client.invalidateQueries({ queryKey: ['offal-audit', date] }); }; return () => socket.close(); }, [client, date]);
   const rows = stock.data?.products ?? []; const payload = useMemo(() => rows.map((row) => ({ productId: row.productId, allocated: Number(values[row.productId] ?? row.allocated ?? 0) })), [rows, values]);
   const mutation = useMutation({ mutationFn: () => updateOffalStock(date, payload), onSuccess: async () => { await client.invalidateQueries({ queryKey: ['offal-stock', date] }); await client.invalidateQueries({ queryKey: ['offal-audit', date] }); setToast('Offal stock updated'); }, onError: (error) => setToast(error instanceof Error ? error.message : 'Unable to update stock') });

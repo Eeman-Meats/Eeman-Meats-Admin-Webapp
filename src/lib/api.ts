@@ -93,6 +93,12 @@ export type OffalAudit = { id: string; productId: string; saleDate: string; allo
 export const offalStock = (date: string) => apiRequest<OffalStockData>(`/offal/stock?date=${encodeURIComponent(date)}`);
 export const updateOffalStock = (saleDate: string, items: { productId: string; allocated: number }[]) => apiRequest<OffalStockRow[]>('/offal/stock/bulk', { method: 'POST', body: JSON.stringify({ saleDate, items }) });
 export const offalAudit = (date: string) => apiRequest<OffalAudit[]>(`/offal/stock/audit?date=${encodeURIComponent(date)}`);
+export type OrderStatus = 'PLACED' | 'CONFIRMED' | 'PACKING' | 'READY_FOR_DELIVERY' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CANCELLED';
+export type AdminOrder = { id: string; kind: 'REGULAR' | 'OFFAL'; status: OrderStatus; paymentMethod: 'CASH_ON_DELIVERY' | 'RAZORPAY'; paymentStatus: string; deliveryDate: string; subtotalPaise: number; deliveryPaise: number; totalPaise: number; createdAt: string; customer: { name: string; phone: string | null }; items: { productName: string; unitLabel: string; unitPricePaise: number; quantity: number; lineTotalPaise: number; note: string | null; customizationOption: string | null }[] };
+export type AdminOrderDetail = AdminOrder & { addressSnapshot: { label?: string; recipient?: string; phone?: string; line1?: string; line2?: string; city?: string; postalCode?: string; instructions?: string } | null; note: string | null; payment: { paymentStatus: string; razorpayOrderId?: string | null; paymentId?: string | null; refundId?: string | null } };
+export async function adminOrders(params: Record<string, string> = {}) { const query = new URLSearchParams({ limit: '100', ...params }); return apiRequest<{ data: AdminOrder[]; pagination: { total: number; limit: number; offset: number } }>(`/orders/admin?${query}`); }
+export const adminOrder = (id: string) => apiRequest<AdminOrderDetail>(`/orders/admin/${id}`);
+export const updateAdminOrderStatus = (id: string, status: OrderStatus) => apiRequest<AdminOrder>(`/orders/admin/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
 export function productImageUrl(url: string | null) { return url ? (url.startsWith('http') ? url : `${API_ORIGIN}${url}`) : null; }
 export function uploadProductImage(file: File, onProgress?: (progress: number) => void): Promise<{ url: string; size: number }> {
   return new Promise((resolve, reject) => {
