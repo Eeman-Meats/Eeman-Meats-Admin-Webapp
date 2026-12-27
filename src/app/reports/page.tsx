@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useIndiaDate } from '@/lib/use-india-date';
 import { useQuery } from "@tanstack/react-query";
 import { AdminShell } from "@/components/admin-shell";
 import {
@@ -25,20 +26,13 @@ type Audit = { items: Row[]; total: number };
 const text = (v: unknown): string =>
   v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v);
 export default function ReportsPage() {
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const today = useIndiaDate(); const [selectedFrom, setFrom] = useState<string | null>(null); const [selectedTo, setTo] = useState<string | null>(null);
+  const to = selectedTo ?? today; const from = selectedFrom ?? (today ? new Date(Date.parse(`${today}T00:00:00Z`) - 6 * 86400000).toISOString().slice(0, 10) : '');
   const [view, setView] = useState("products");
   const [actorId, setActorId] = useState("");
   const [offset, setOffset] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
-  useEffect(() => {
-    const now = new Date(Date.now() + 330 * 60000);
-    const end = now.toISOString().slice(0, 10);
-    now.setUTCDate(now.getUTCDate() - 6);
-    setFrom(now.toISOString().slice(0, 10));
-    setTo(end);
-  }, []);
   const audit = view === "audit" || view === "stock-audit";
   const params = new URLSearchParams({
     from,

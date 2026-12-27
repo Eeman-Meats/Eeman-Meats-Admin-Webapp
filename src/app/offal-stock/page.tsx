@@ -13,21 +13,14 @@ import {
   Toast,
 } from "@/components/ui";
 import { offalAudit, offalStock, updateOffalStock } from "@/lib/api";
+import { useIndiaDate } from '@/lib/use-india-date';
 
-function todayIndia() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
-    new Date(),
-  );
-}
 export default function OffalStockPage() {
   const client = useQueryClient();
-  const [date, setDate] = useState("");
+  const today = useIndiaDate(); const [selectedDate, setDate] = useState<string | null>(null); const date = selectedDate ?? today;
   const [values, setValues] = useState<Record<string, string>>({});
   const [toast, setToast] = useState("");
   const [live, setLive] = useState(false);
-  useEffect(() => {
-    setDate(todayIndia());
-  }, []);
   const stock = useQuery({
     queryKey: ["offal-stock", date],
     queryFn: () => offalStock(date),
@@ -51,7 +44,7 @@ export default function OffalStockPage() {
     };
     return () => socket.close();
   }, [client, date]);
-  const rows = stock.data?.products ?? [];
+  const rows = useMemo(() => stock.data?.products ?? [], [stock.data?.products]);
   const payload = useMemo(
     () =>
       rows.filter((row) => Object.prototype.hasOwnProperty.call(values, row.productId) && values[row.productId].trim() !== '').map((row) => ({
@@ -110,7 +103,7 @@ export default function OffalStockPage() {
             <input
               type="date"
               value={date}
-              onChange={(event) => setDate(event.target.value)}
+              onChange={(event) => { if (Object.keys(values).length && !window.confirm('Discard unsaved stock edits and change the date?')) return; setValues({}); setDate(event.target.value); }}
               className="ml-3 rounded-xl border border-slate-200 px-3 py-2"
             />
           </label>

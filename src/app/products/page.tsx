@@ -110,7 +110,7 @@ function ProductForm({
   });
   return (
     <form
-      onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
+      onSubmit={form.handleSubmit((values) => { if (product?.active && !values.active && !window.confirm(`Deactivate ${product.name}? It will disappear from the mobile catalogue.`)) return; mutation.mutate(values); })}
       className="space-y-4"
     >
       <div className="grid gap-4 md:grid-cols-2">

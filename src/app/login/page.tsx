@@ -24,7 +24,7 @@ export default function LoginPage() {
     <label className="mb-4 block text-sm font-bold">Phone<input required value={phone} onChange={(e) => setPhone(e.target.value)} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none transition focus:border-cyan-400" placeholder="10-digit phone number" /></label>
     <label className="mb-5 block text-sm font-bold">Password<input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none transition focus:border-cyan-400" placeholder="Password" /></label>
     <label className="mb-5 flex items-center gap-2 text-sm font-medium text-slate-500"><input type="checkbox" checked={rememberDevice} onChange={(e) => setRememberDevice(e.target.checked)} className="h-4 w-4 accent-cyan-600" />Remember this device</label>
-    {error && <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">{error}</p>}
+    {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">{error}</p>}
     <button disabled={busy} className="w-full rounded-2xl bg-slate-900 px-4 py-3 font-bold text-white transition hover:bg-cyan-700 disabled:opacity-50">{busy ? 'Signing in…' : 'Sign in'}</button>
   </motion.form></main>;
 }

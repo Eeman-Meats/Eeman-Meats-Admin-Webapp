@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AdminShell } from '@/components/admin-shell';
@@ -9,8 +10,7 @@ import { adminOrder, OrderStatus, updateAdminOrderStatus } from '@/lib/api';
 const statuses: OrderStatus[] = ['PLACED', 'CONFIRMED', 'PACKING', 'READY_FOR_DELIVERY', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'];
 const money = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN')}`;
 function OrderDetailContent() {
-  const [id, setId] = useState(''); const [toast, setToast] = useState(''); const client = useQueryClient();
-  useEffect(() => { setId(window.location.pathname.split('/').filter(Boolean).pop() ?? ''); }, []);
+  const { id } = useParams<{ id: string }>(); const [toast, setToast] = useState(''); const client = useQueryClient();
   const query = useQuery({ queryKey: ['admin-order', id], queryFn: () => adminOrder(id), enabled: Boolean(id) });
   const mutation = useMutation({ mutationFn: (status: OrderStatus) => updateAdminOrderStatus(id, status), onSuccess: async () => { await client.invalidateQueries({ queryKey: ['admin-order', id] }); await client.invalidateQueries({ queryKey: ['admin-orders'] }); setToast('Order status updated'); }, onError: (error) => setToast(error instanceof Error ? error.message : 'Status update failed') });
   if (query.isLoading || !id) return <AdminShell><LoadingState label="Loading order…" /></AdminShell>;
