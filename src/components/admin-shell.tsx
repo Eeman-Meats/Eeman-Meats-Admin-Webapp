@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { logout } from '@/lib/api';
 
-const links = [{ label: 'Overview', icon: BarChart3, href: '/' }, { label: 'Products', icon: Package, href: '/products' }, { label: 'Orders', icon: ClipboardList, href: '/orders' }, { label: 'Deliveries', icon: ClipboardList, href: '/deliveries' }, { label: 'Customers & payments', icon: ClipboardList, href: '/monitoring' }, { label: 'Offal stock', icon: ShoppingCart, href: '/offal-stock' }, { label: 'Settings', icon: Settings, href: '/settings' }];
+const links = [{ label: 'Overview', icon: BarChart3, href: '/' }, { label: 'Products', icon: Package, href: '/products' }, { label: 'Orders', icon: ClipboardList, href: '/orders' }, { label: 'Deliveries', icon: ClipboardList, href: '/deliveries' }, { label: 'Customers & payments', icon: ClipboardList, href: '/monitoring' }, { label: 'Reports & audit', icon: BarChart3, href: '/reports' }, { label: 'Offal stock', icon: ShoppingCart, href: '/offal-stock' }, { label: 'Settings', icon: Settings, href: '/settings' }];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter(); const pathname = usePathname();
