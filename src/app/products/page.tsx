@@ -16,8 +16,8 @@ import {
   ErrorState,
   Field,
   LoadingState,
-  Toast,
 } from "@/components/ui";
+import { useFeedback } from '@/components/feedback';
 import {
   AdminProduct,
   adminProducts,
@@ -53,6 +53,7 @@ function ProductForm({
   onCancel: () => void;
 }) {
   const client = useQueryClient();
+  const { confirm } = useFeedback();
   const form = useForm<Values>({
     resolver: zodResolver(schema) as never,
     defaultValues: {
@@ -110,7 +111,7 @@ function ProductForm({
   });
   return (
     <form
-      onSubmit={form.handleSubmit((values) => { if (product?.active && !values.active && !window.confirm(`Deactivate ${product.name}? It will disappear from the mobile catalogue.`)) return; mutation.mutate(values); })}
+      onSubmit={form.handleSubmit(async (values) => { if (product?.active && !values.active && !(await confirm({ title: 'Deactivate product?', message: `${product.name} will disappear from the mobile catalogue.`, confirmLabel: 'Deactivate', destructive: true }))) return; mutation.mutate(values); })}
       className="space-y-4"
     >
       <div className="grid gap-4 md:grid-cols-2">
@@ -245,7 +246,7 @@ export default function ProductsPage() {
   const [editing, setEditing] = useState<AdminProduct | null>(null);
   const [creating, setCreating] = useState(false);
   const [preview, setPreview] = useState<AdminProduct | null>(null);
-  const [toast, setToast] = useState("");
+  const { confirm, notify } = useFeedback();
   const products = useQuery({
     queryKey: ["admin-products", active, category, search],
     queryFn: () => adminProducts({ active, category, search }),
@@ -258,9 +259,9 @@ export default function ProductsPage() {
         : updateProduct(item.id, { active: true }),
     onSuccess: async (_, item) => {
       await client.invalidateQueries({ queryKey: ["admin-products"] });
-      setToast(item.active ? "Product deactivated" : "Product restored");
+      notify(item.active ? "Product deactivated" : "Product restored");
     },
-    onError: (error) => setToast(error instanceof Error ? error.message : 'Unable to change product status'),
+    onError: (error) => notify(error instanceof Error ? error.message : 'Unable to change product status', 'error'),
   });
   return (
     <AdminShell>
@@ -410,7 +411,7 @@ export default function ProductsPage() {
                             <Pencil size={17} />
                           </button>
                           <button
-                            onClick={() => { if (!item.active || window.confirm(`Deactivate ${item.name}? It will disappear from the mobile catalogue.`)) statusMutation.mutate(item); }}
+                            onClick={async () => { if (!item.active || await confirm({ title: 'Deactivate product?', message: `${item.name} will disappear from the mobile catalogue.`, confirmLabel: 'Deactivate', destructive: true })) statusMutation.mutate(item); }}
                             disabled={statusMutation.isPending}
                             aria-label={`${item.active ? 'Deactivate' : 'Restore'} ${item.name}`}
                             title={item.active ? "Deactivate" : "Restore"}
@@ -450,7 +451,7 @@ export default function ProductsPage() {
             onSaved={(message) => {
               setCreating(false);
               setEditing(null);
-              setToast(message);
+              notify(message);
             }}
           />
         </Dialog>
@@ -508,7 +509,6 @@ export default function ProductsPage() {
           </div>
         </Dialog>
       )}
-      {toast && <Toast message={toast} tone={statusMutation.isError ? 'error' : 'success'} onClose={() => setToast("")} />}
     </AdminShell>
   );
 }

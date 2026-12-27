@@ -10,8 +10,8 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
-  Toast,
 } from "@/components/ui";
+import { useFeedback } from '@/components/feedback';
 import { offalAudit, offalStock, updateOffalStock } from "@/lib/api";
 import { useIndiaDate } from '@/lib/use-india-date';
 
@@ -19,7 +19,7 @@ export default function OffalStockPage() {
   const client = useQueryClient();
   const today = useIndiaDate(); const [selectedDate, setDate] = useState<string | null>(null); const date = selectedDate ?? today;
   const [values, setValues] = useState<Record<string, string>>({});
-  const [toast, setToast] = useState("");
+  const { confirm, notify } = useFeedback();
   const [live, setLive] = useState(false);
   const stock = useQuery({
     queryKey: ["offal-stock", date],
@@ -59,11 +59,12 @@ export default function OffalStockPage() {
       await client.invalidateQueries({ queryKey: ["offal-stock", date] });
       await client.invalidateQueries({ queryKey: ["offal-audit", date] });
       setValues({});
-      setToast("Offal stock updated");
+      notify("Offal stock updated");
     },
     onError: (error) =>
-      setToast(
+      notify(
         error instanceof Error ? error.message : "Unable to update stock",
+        'error',
       ),
   });
   return (
@@ -103,7 +104,7 @@ export default function OffalStockPage() {
             <input
               type="date"
               value={date}
-              onChange={(event) => { if (Object.keys(values).length && !window.confirm('Discard unsaved stock edits and change the date?')) return; setValues({}); setDate(event.target.value); }}
+              onChange={async (event) => { const nextDate = event.target.value; if (Object.keys(values).length && !(await confirm({ title: 'Discard unsaved edits?', message: 'Your unsaved stock changes will be lost if you change the date.', confirmLabel: 'Discard changes', destructive: true }))) return; setValues({}); setDate(nextDate); }}
               className="ml-3 rounded-xl border border-slate-200 px-3 py-2"
             />
           </label>
@@ -141,7 +142,7 @@ export default function OffalStockPage() {
               </p>
             </div>
             <Button
-              onClick={() => { if (window.confirm(`Update stock for ${payload.length} product(s)?`)) mutation.mutate(); }}
+              onClick={async () => { if (await confirm({ title: 'Update offal stock?', message: `Save stock changes for ${payload.length} product(s)?`, confirmLabel: 'Save stock' })) mutation.mutate(); }}
               disabled={mutation.isPending || !payload.length || payload.some((item) => !Number.isInteger(item.allocated) || item.allocated < 0)}
             >
               {mutation.isPending ? "Saving…" : "Save all stock"}
@@ -235,7 +236,6 @@ export default function OffalStockPage() {
           </p>
         )}
       </Card>
-      {toast && <Toast message={toast} tone={mutation.isError ? 'error' : 'success'} onClose={() => setToast("")} />}
     </AdminShell>
   );
 }
